@@ -1,0 +1,65 @@
+name: Chibi 3D Contrib
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-3d-contrib
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: generate-chibi-3d-contrib
+    env:
+      TZ: "Asia/Jakarta"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright-core install chromium --with-deps
+
+      - name: Ensure Python Pillow (WebP) is available
+        run: |
+          if ! python3 -c "from PIL import Image, features; assert features.check('webp')" >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y python3-pil
+          fi
+
+      - name: Fetch GitHub contributions
+        env:
+          GITHUB_TOKEN: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+        run: npm run fetch
+
+      - name: Render Chibi 3D contribution graph
+        run: npm run render:profile
+
+      - name: Commit & Push
+        run: |
+          git config user.name "nescryo"
+          git config user.email "muhammadryo15@gmail.com"
+          git add public/contrib-data.json output/profile-chibi-3d.png output/profile-chibi-3d-light.png output/profile-chibi-3d.webp output/profile-chibi-3d-light.webp
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update chibi 3d contrib"
+          git push
