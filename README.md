@@ -18,7 +18,3 @@
 - `npm run render` — Render preview PNGs, static profile PNGs, and animated WebP outputs
 - `npm run render:profile` — Render static profile PNGs and animated WebP outputs (`--profile-only`)
 - `npm run render:anim` — Render animated WebP outputs (`--anim-only`)
-
-## Automation
-
-[`.github/workflows/profile-3d.yml`](.github/workflows/profile-3d.yml) runs daily at `18:00` (`TZ: Asia/Jakarta`) and on manual dispatch to fetch contributions, render the profile outputs, and commit updated assets.
